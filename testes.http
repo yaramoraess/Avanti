@@ -1,0 +1,15 @@
+
+### Teste 1 - Cadastro de usuário
+POST http://localhost:8080/api/usuarios
+Content-Type: application/json
+
+{
+  "nome": "Usuario Teste",
+  "email": "teste.avanti@example.com",
+  "senha": "SenhaTeste123",
+  "telefone": "81999999999",
+  "cep": "50000-000",
+  "numero": 100,
+  "logradouro": "Rua de Teste",
+  "complemento": "Casa"
+}
