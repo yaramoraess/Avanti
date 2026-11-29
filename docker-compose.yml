@@ -1,0 +1,64 @@
+
+services:
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: avanti-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD
+        - /opt/mssql-tools18/bin/sqlcmd
+        - -S
+        - localhost
+        - -U
+        - sa
+        - -P
+        - ${SA_PASSWORD}
+        - -C
+        - -Q
+        - SELECT 1
+        - -b
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  banco-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: avanti-banco-init
+    entrypoint: ["/bin/bash", "/scripts/init.sh"]
+    environment:
+      SA_PASSWORD: ${SA_PASSWORD}
+      AVANTI_DB_PASSWORD: ${AVANTI_DB_PASSWORD}
+    volumes:
+      - ./docker/init/init.sh:/scripts/init.sh:ro
+      - ./database:/database:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  app:
+    build: .
+    container_name: avanti-app
+    environment:
+      DB_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=Avanti;encrypt=true;trustServerCertificate=true"
+      DB_USERNAME: avanti_app
+      AVANTI_DB_PASSWORD: ${AVANTI_DB_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      banco-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
