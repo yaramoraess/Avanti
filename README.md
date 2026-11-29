@@ -99,4 +99,80 @@ Exemplo de endpoint para consultar usuários:
 http://localhost:8080/api/usuarios
 ```
 
-As requ
+As requisições podem ser realizadas utilizando ferramentas como Postman, Insomnia ou arquivos `.http` do projeto.
+
+## 6. Banco de dados
+
+O SQL Server é executado dentro do Docker, utilizando a porta `1433`.
+
+O banco de dados utilizado pelo projeto é chamado:
+
+```text
+Avanti
+```
+
+Os scripts SQL estão organizados na pasta:
+
+```text
+database/
+```
+
+Essa pasta contém scripts de criação do banco, dados iniciais, procedures, funções, triggers e consultas.
+
+O script principal de criação é executado durante a inicialização do ambiente quando o banco ainda não existe. Os demais scripts devem ser executados conforme a necessidade e suas dependências.
+
+## 7. Encerrar a execução
+
+Para parar os containers, execute:
+
+```bash
+docker compose down
+```
+
+Esse comando encerra os serviços, mas mantém os dados armazenados no volume do banco de dados.
+
+**Atenção:** não utilize `docker compose down -v` se quiser preservar os dados do banco.
+
+## 8. Estrutura do projeto
+
+```text
+Avanti/
+│
+├── database/              # Scripts SQL do banco de dados
+│
+├── docker/
+│   └── init/              # Inicialização do banco
+│
+├── src/
+│   └── main/
+│       ├── java/          # Código-fonte Java
+│       └── resources/     # Configurações da aplicação
+│
+├── .dockerignore
+├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── pom.xml
+└── README.md
+```
+
+## 9. Problemas comuns
+
+**Docker não inicia:**
+- Verifique se o Docker Desktop está aberto e funcionando.
+
+**Erro ao iniciar o banco:**
+- Confira se as senhas do arquivo `.env` atendem aos requisitos do SQL Server.
+- Verifique se a porta `1433` não está sendo utilizada por outro serviço.
+
+**Erro ao acessar a API:**
+- Verifique se os containers estão em execução com `docker compose ps`.
+- Consulte os logs com `docker compose logs app`.
+
+---
+
+## Observação
+
+O projeto utiliza Docker para padronizar o ambiente de desenvolvimento, facilitando a execução da aplicação e do banco de dados por todos os integrantes da equipe.
+
+Assim, cada integrante pode clonar o repositório, configurar suas próprias variáveis de ambiente e executar o sistema sem precisar instalar o SQL Server diretamente na máquina.
