@@ -8,12 +8,14 @@ import br.com.avanti.repository.CandidatoRepository;
 import br.com.avanti.repository.CandidaturaRepository;
 import br.com.avanti.repository.VagaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
-public class CandidaturaService implements ICandidaturaService {
+public class CandidaturaService extends AbstractCrudService<Candidatura, Integer> implements ICandidaturaService {
 
     private final CandidaturaRepository candidaturaRepository;
     private final CandidatoRepository candidatoRepository;
@@ -24,6 +26,7 @@ public class CandidaturaService implements ICandidaturaService {
             CandidatoRepository candidatoRepository,
             VagaRepository vagaRepository
     ) {
+        super(candidaturaRepository);
         this.candidaturaRepository = candidaturaRepository;
         this.candidatoRepository = candidatoRepository;
         this.vagaRepository = vagaRepository;
@@ -60,7 +63,10 @@ public class CandidaturaService implements ICandidaturaService {
                 ));
 
         if (!"ATIVA".equals(vaga.getStatus())) {
-            throw new IllegalArgumentException("Só é possível candidatar-se a vagas com status ATIVA.");
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Não é possível candidatar-se a uma vaga INATIVA."
+            );
         }
 
         if (candidaturaRepository.existsByCandidatoUsuarioIdAndVagaId(candidatoId, vagaId)) {
@@ -72,14 +78,6 @@ public class CandidaturaService implements ICandidaturaService {
         return candidaturaRepository.save(candidatura);
     }
 
-    public List<Candidatura> listarTodas() {
-        return candidaturaRepository.findAll();
-    }
-
-    public Optional<Candidatura> buscarPorId(Integer id) {
-        return candidaturaRepository.findById(id);
-    }
-
     public List<Candidatura> listarPorCandidato(Long usuarioId) {
         return candidaturaRepository.findByCandidatoUsuarioId(usuarioId);
     }
@@ -88,7 +86,36 @@ public class CandidaturaService implements ICandidaturaService {
         return candidaturaRepository.findByVagaEmpresaUsuarioId(usuarioId);
     }
 
-    public void excluirPorId(Integer id) {
-        candidaturaRepository.deleteById(id);
+    public Candidatura atualizarStatus(Integer id, String novoStatus) {
+        Candidatura candidatura = candidaturaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Candidatura não encontrada."
+                ));
+
+        if (!"ENVIADA".equals(novoStatus)
+                && !"EM_ANALISE".equals(novoStatus)
+                && !"APROVADA".equals(novoStatus)
+                && !"REPROVADA".equals(novoStatus)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Status desconhecido. Use ENVIADA, EM_ANALISE, APROVADA ou REPROVADA."
+            );
+        }
+
+        boolean transicaoPermitida = ("ENVIADA".equals(candidatura.getStatus())
+                && ("EM_ANALISE".equals(novoStatus) || "REPROVADA".equals(novoStatus)))
+                || ("EM_ANALISE".equals(candidatura.getStatus())
+                && ("APROVADA".equals(novoStatus) || "REPROVADA".equals(novoStatus)));
+        if (!transicaoPermitida) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Transição inválida: " + candidatura.getStatus() + " não pode passar para " + novoStatus + "."
+            );
+        }
+
+        candidatura.setStatus(novoStatus);
+        return candidaturaRepository.save(candidatura);
     }
+
 }

@@ -40,9 +40,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException exception) {
         HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
-        String message = status == HttpStatus.NOT_FOUND
+        String message = exception.getReason() == null
+                ? (status == HttpStatus.NOT_FOUND
                 ? "Recurso não encontrado."
-                : "A solicitação não pôde ser concluída.";
+                : "A solicitação não pôde ser concluída.")
+                : exception.getReason();
         return error(status, message);
     }
 

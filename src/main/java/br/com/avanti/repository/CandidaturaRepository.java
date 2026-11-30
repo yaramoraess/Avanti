@@ -11,5 +11,7 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Intege
 
     List<Candidatura> findByVagaEmpresaUsuarioId(Long usuarioId);
 
+    List<Candidatura> findByVagaId(Long vagaId);
+
     boolean existsByCandidatoUsuarioIdAndVagaId(Long usuarioId, Long vagaId);
 }

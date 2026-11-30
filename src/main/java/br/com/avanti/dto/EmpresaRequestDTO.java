@@ -1,12 +1,10 @@
 package br.com.avanti.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class EmpresaRequestDTO {
 
-    @NotNull
     private Long usuarioId;
 
     @NotBlank

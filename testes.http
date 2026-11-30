@@ -13,3 +13,75 @@ Content-Type: application/json
   "logradouro": "Rua de Teste",
   "complemento": "Casa"
 }
+
+### Atualização completa de usuário (senha não é alterada)
+PUT http://localhost:8080/api/usuarios/1
+Content-Type: application/json
+
+{
+  "nome": "Usuario Atualizado",
+  "email": "atualizado@example.com",
+  "telefone": "81988887777",
+  "cep": "50000-000",
+  "numero": 101,
+  "logradouro": "Rua Atualizada",
+  "complemento": "Apto 2"
+}
+
+### Atualização completa de empresa (usuarioId não é alterado)
+PUT http://localhost:8080/api/empresas/1
+Content-Type: application/json
+
+{
+  "razaoSocial": "Empresa Atualizada",
+  "cnpj": "12345678000199",
+  "descricao": "Descrição atualizada"
+}
+
+### Atualização completa de candidato (usuarioId não é alterado)
+PUT http://localhost:8080/api/candidatos/1
+Content-Type: application/json
+
+{
+  "dataNascimento": "1995-05-20",
+  "objetivoProfissional": "Atuar como desenvolvedor"
+}
+
+### Atualização completa de vaga (status e empresa não são alterados)
+PUT http://localhost:8080/api/vagas/1
+Content-Type: application/json
+
+{
+  "titulo": "Desenvolvedor Java",
+  "descricao": "Descrição atualizada da vaga",
+  "areaAtuacao": "Tecnologia",
+  "localizacao": "Recife",
+  "tipoContrato": "CLT",
+  "salario": 6500.00
+}
+
+### Atualização completa de currículo (candidato não é alterado)
+PUT http://localhost:8080/api/curriculos/1
+Content-Type: application/json
+
+{
+  "caminhoPdf": "https://exemplo.com/curriculo-atualizado.pdf",
+  "resumoProfissional": "Resumo atualizado",
+  "ativo": true
+}
+
+### Alteração do status de uma candidatura
+PATCH http://localhost:8080/api/candidaturas/1/status
+Content-Type: application/json
+
+{
+  "status": "EM_ANALISE"
+}
+
+### Inativar vaga e reprovar candidaturas em aberto
+PATCH http://localhost:8080/api/vagas/1/status
+Content-Type: application/json
+
+{
+  "status": "INATIVA"
+}

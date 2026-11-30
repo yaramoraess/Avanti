@@ -9,21 +9,23 @@ import br.com.avanti.model.Vaga;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/vagas")
-public class VagaController {
+public class VagaController extends AbstractCrudController<Vaga, Long, VagaResponseDTO> {
 
     private final IVagaService vagaService;
     private final IEmpresaService empresaService;
@@ -35,6 +37,9 @@ public class VagaController {
 
     @PostMapping
     public ResponseEntity<VagaResponseDTO> cadastrar(@Valid @RequestBody VagaRequestDTO request) {
+        if (request.getEmpresaUsuarioId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "empresaUsuarioId é obrigatório no cadastro.");
+        }
         Optional<Empresa> empresa = empresaService.buscarPorId(request.getEmpresaUsuarioId());
         if (empresa.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -51,23 +56,32 @@ public class VagaController {
         vaga.setEmpresa(empresa.get());
 
         Vaga salva = vagaService.salvar(vaga);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(salva));
+        return criado(salva);
     }
 
-    @GetMapping
-    public ResponseEntity<List<VagaResponseDTO>> listarTodas() {
-        List<VagaResponseDTO> vagas = vagaService.listarTodos().stream()
-                .map(this::toResponse)
-                .toList();
-        return ResponseEntity.ok(vagas);
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<VagaResponseDTO> buscarPorId(@PathVariable Long id) {
-        return vagaService.buscarPorId(id)
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
+    @PutMapping("/{id}")
+    public ResponseEntity<VagaResponseDTO> atualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody VagaRequestDTO request
+    ) {
+        Vaga vaga = vagaService.buscarPorId(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        vaga.setTitulo(request.getTitulo());
+        vaga.setDescricao(request.getDescricao());
+        vaga.setAreaAtuacao(request.getAreaAtuacao());
+        vaga.setLocalizacao(request.getLocalizacao());
+        vaga.setTipoContrato(request.getTipoContrato());
+        vaga.setSalario(request.getSalario());
+        return atualizado(vagaService.salvar(vaga));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<VagaResponseDTO> atualizarStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body
+    ) {
+        Vaga vaga = vagaService.atualizarStatus(id, body.get("status"));
+        return atualizado(vaga);
     }
 
     @GetMapping("/status/{status}")
@@ -86,17 +100,23 @@ public class VagaController {
         return ResponseEntity.ok(vagas);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluirPorId(@PathVariable Long id) {
-        Optional<Vaga> vaga = vagaService.buscarPorId(id);
-        if (vaga.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        vagaService.excluirPorId(id);
-        return ResponseEntity.noContent().build();
+    @Override
+    protected List<Vaga> listarEntidades() {
+        return vagaService.listarTodos();
     }
 
-    private VagaResponseDTO toResponse(Vaga vaga) {
+    @Override
+    protected Optional<Vaga> buscarEntidade(Long id) {
+        return vagaService.buscarPorId(id);
+    }
+
+    @Override
+    protected void excluirEntidade(Long id) {
+        vagaService.excluirPorId(id);
+    }
+
+    @Override
+    protected VagaResponseDTO toResponse(Vaga vaga) {
         VagaResponseDTO response = new VagaResponseDTO();
         response.setId(vaga.getId());
         response.setTitulo(vaga.getTitulo());

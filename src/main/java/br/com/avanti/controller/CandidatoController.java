@@ -9,10 +9,9 @@ import br.com.avanti.model.Usuario;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,7 +22,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/candidatos")
-public class CandidatoController {
+public class CandidatoController extends AbstractCrudController<Candidato, Long, CandidatoResponseDTO> {
 
     private final ICandidatoService candidatoService;
     private final IUsuarioService usuarioService;
@@ -37,6 +36,9 @@ public class CandidatoController {
     public ResponseEntity<CandidatoResponseDTO> cadastrar(
             @Valid @RequestBody CandidatoRequestDTO request
     ) {
+        if (request.getUsuarioId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "usuarioId é obrigatório no cadastro.");
+        }
         Optional<Usuario> usuario = usuarioService.buscarPorId(request.getUsuarioId());
         if (usuario.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -48,36 +50,38 @@ public class CandidatoController {
         candidato.setObjetivoProfissional(request.getObjetivoProfissional());
 
         Candidato salvo = candidatoService.salvar(candidato);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(salvo));
+        return criado(salvo);
     }
 
-    @GetMapping
-    public ResponseEntity<List<CandidatoResponseDTO>> listarTodos() {
-        List<CandidatoResponseDTO> candidatos = candidatoService.listarTodos().stream()
-                .map(this::toResponse)
-                .toList();
-        return ResponseEntity.ok(candidatos);
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<CandidatoResponseDTO> buscarPorId(@PathVariable Long id) {
-        return candidatoService.buscarPorId(id)
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
+    @PutMapping("/{id}")
+    public ResponseEntity<CandidatoResponseDTO> atualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody CandidatoRequestDTO request
+    ) {
+        Candidato candidato = candidatoService.buscarPorId(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        candidato.setDataNascimento(request.getDataNascimento());
+        candidato.setObjetivoProfissional(request.getObjetivoProfissional());
+        return atualizado(candidatoService.salvar(candidato));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluirPorId(@PathVariable Long id) {
-        Optional<Candidato> candidato = candidatoService.buscarPorId(id);
-        if (candidato.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+    @Override
+    protected List<Candidato> listarEntidades() {
+        return candidatoService.listarTodos();
+    }
+
+    @Override
+    protected Optional<Candidato> buscarEntidade(Long id) {
+        return candidatoService.buscarPorId(id);
+    }
+
+    @Override
+    protected void excluirEntidade(Long id) {
         candidatoService.excluirPorId(id);
-        return ResponseEntity.noContent().build();
     }
 
-    private CandidatoResponseDTO toResponse(Candidato candidato) {
+    @Override
+    protected CandidatoResponseDTO toResponse(Candidato candidato) {
         CandidatoResponseDTO response = new CandidatoResponseDTO();
         response.setUsuarioId(candidato.getUsuario().getId());
         response.setDataNascimento(candidato.getDataNascimento());

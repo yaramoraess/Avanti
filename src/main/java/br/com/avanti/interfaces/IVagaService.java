@@ -17,5 +17,7 @@ public interface IVagaService {
 
     List<Vaga> listarPorEmpresa(Long usuarioId);
 
+    Vaga atualizarStatus(Long id, String novoStatus);
+
     void excluirPorId(Long id);
 }

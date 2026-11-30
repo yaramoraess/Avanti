@@ -27,6 +27,14 @@ else
     echo "Banco Avanti já existe. Pulando criação das tabelas."
 fi
 
+echo "Inserindo ou conferindo os dados iniciais..."
+
+"$SQLCMD" -S "$SERVER" -U sa -P "$SA_PASSWORD" -C -b \
+    -d Avanti \
+    -i /database/dados_iniciais.sql
+
+echo "Dados iniciais conferidos!"
+
 echo "Criando ou conferindo o usuário avanti_app..."
 
 "$SQLCMD" -S "$SERVER" -U sa -P "$SA_PASSWORD" -C -b \

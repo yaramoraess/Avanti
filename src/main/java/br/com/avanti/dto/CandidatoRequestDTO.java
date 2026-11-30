@@ -1,13 +1,11 @@
 package br.com.avanti.dto;
 
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
 public class CandidatoRequestDTO {
 
-    @NotNull
     private Long usuarioId;
 
     private LocalDate dataNascimento;

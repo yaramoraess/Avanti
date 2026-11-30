@@ -7,20 +7,20 @@ import br.com.avanti.model.Usuario;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/usuarios")
-public class UsuarioController {
+public class UsuarioController extends AbstractCrudController<Usuario, Long, UsuarioResponseDTO> {
 
     private final IUsuarioService usuarioService;
 
@@ -30,6 +30,9 @@ public class UsuarioController {
 
     @PostMapping
     public ResponseEntity<UsuarioResponseDTO> cadastrar(@Valid @RequestBody UsuarioRequestDTO request) {
+        if (request.getSenha() == null || request.getSenha().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A senha é obrigatória no cadastro.");
+        }
         Usuario usuario = new Usuario();
         usuario.setNome(request.getNome());
         usuario.setEmail(request.getEmail());
@@ -40,39 +43,43 @@ public class UsuarioController {
         usuario.setLogradouro(request.getLogradouro());
         usuario.setComplemento(request.getComplemento());
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(toResponse(usuarioService.salvar(usuario)));
+        return criado(usuarioService.salvar(usuario));
     }
 
-    @GetMapping
-    public ResponseEntity<List<UsuarioResponseDTO>> listarTodos() {
-        List<UsuarioResponseDTO> usuarios = usuarioService.listarTodos().stream()
-                .map(this::toResponse)
-                .toList();
-        return ResponseEntity.ok(usuarios);
+    @PutMapping("/{id}")
+    public ResponseEntity<UsuarioResponseDTO> atualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody UsuarioRequestDTO request
+    ) {
+        Usuario usuario = usuarioService.buscarPorId(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        usuario.setNome(request.getNome());
+        usuario.setEmail(request.getEmail());
+        usuario.setTelefone(request.getTelefone());
+        usuario.setCep(request.getCep());
+        usuario.setNumero(request.getNumero());
+        usuario.setLogradouro(request.getLogradouro());
+        usuario.setComplemento(request.getComplemento());
+        return atualizado(usuarioService.salvar(usuario));
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<UsuarioResponseDTO> buscarPorId(@PathVariable Long id) {
-        return usuarioService.buscarPorId(id)
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                        HttpStatus.NOT_FOUND
-                ));
+    @Override
+    protected List<Usuario> listarEntidades() {
+        return usuarioService.listarTodos();
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluirPorId(@PathVariable Long id) {
-        Optional<Usuario> usuario = usuarioService.buscarPorId(id);
-        if (usuario.isEmpty()) {
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+    @Override
+    protected Optional<Usuario> buscarEntidade(Long id) {
+        return usuarioService.buscarPorId(id);
+    }
+
+    @Override
+    protected void excluirEntidade(Long id) {
         usuarioService.excluirPorId(id);
-        return ResponseEntity.noContent().build();
     }
 
-    private UsuarioResponseDTO toResponse(Usuario usuario) {
+    @Override
+    protected UsuarioResponseDTO toResponse(Usuario usuario) {
         UsuarioResponseDTO response = new UsuarioResponseDTO();
         response.setId(usuario.getId());
         response.setNome(usuario.getNome());

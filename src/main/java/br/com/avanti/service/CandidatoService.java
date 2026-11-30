@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class CandidatoService implements ICandidatoService {
+public class CandidatoService extends AbstractCrudService<Candidato, Long> implements ICandidatoService {
 
     private final CandidatoRepository candidatoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -20,6 +20,7 @@ public class CandidatoService implements ICandidatoService {
             CandidatoRepository candidatoRepository,
             UsuarioRepository usuarioRepository
     ) {
+        super(candidatoRepository);
         this.candidatoRepository = candidatoRepository;
         this.usuarioRepository = usuarioRepository;
     }
@@ -37,19 +38,8 @@ public class CandidatoService implements ICandidatoService {
         return candidatoRepository.save(candidato);
     }
 
-    public List<Candidato> listarTodos() {
-        return candidatoRepository.findAll();
-    }
-
-    public Optional<Candidato> buscarPorId(Long id) {
-        return candidatoRepository.findById(id);
-    }
-
     public Optional<Candidato> buscarPorEmailUsuario(String email) {
         return candidatoRepository.findByUsuarioEmail(email);
     }
 
-    public void excluirPorId(Long id) {
-        candidatoRepository.deleteById(id);
-    }
 }

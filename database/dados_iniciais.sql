@@ -8,26 +8,109 @@ GO
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
--- =============================================
--- 1. VALIDAR OS 6 USUARIOS
--- =============================================
-
-IF NOT EXISTS (SELECT 1 FROM Usuario WHERE email = 'ana.silva@avanti.com')
-    OR NOT EXISTS (SELECT 1 FROM Usuario WHERE email = 'bruno.santos@avanti.com')
-    OR NOT EXISTS (SELECT 1 FROM Usuario WHERE email = 'carla.oliveira@avanti.com')
-    OR NOT EXISTS (SELECT 1 FROM Usuario WHERE email = 'contato@techsolutions.com')
-    OR NOT EXISTS (SELECT 1 FROM Usuario WHERE email = 'contato@inovasistemas.com')
-    OR NOT EXISTS (SELECT 1 FROM Usuario WHERE email = 'contato@devnordeste.com')
-BEGIN
-    THROW 50001, 'Cadastre primeiro os seis usuarios pela API do Avanti.', 1;
-END;
-
 BEGIN TRY
 BEGIN TRANSACTION;
 
     -- =============================================
-    -- 2. CADASTRO DOS 3 CANDIDATOS
+    -- 1. CADASTRO DOS 6 USUARIOS
     -- =============================================
+
+    DECLARE @SenhaHash VARCHAR(100) =
+    '$2a$10$stTOlwE5NPttU/Vhu5oDDO0j7S1kOlO0o2dmUXov4wzyk6FxIBbgK';
+
+INSERT INTO Usuario (
+    nome,
+    email,
+    senha,
+    telefone,
+    cep,
+    numero,
+    logradouro,
+    complemento
+)
+SELECT
+    dados.nome,
+    dados.email,
+    @SenhaHash,
+    dados.telefone,
+    dados.cep,
+    dados.numero,
+    dados.logradouro,
+    dados.complemento
+FROM (
+         SELECT
+             'Ana Silva' AS nome,
+             'ana.silva@avanti.com' AS email,
+             '81999990001' AS telefone,
+             '50000-001' AS cep,
+             100 AS numero,
+             'Rua das Flores' AS logradouro,
+             'Apto 101' AS complemento
+
+         UNION ALL
+
+         SELECT
+             'Bruno Santos',
+             'bruno.santos@avanti.com',
+             '81999990002',
+             '50000-002',
+             200,
+             'Rua do Sol',
+             'Apto 202'
+
+         UNION ALL
+
+         SELECT
+             'Carla Oliveira',
+             'carla.oliveira@avanti.com',
+             '81999990003',
+             '50000-003',
+             300,
+             'Rua das Palmeiras',
+             'Apto 303'
+
+         UNION ALL
+
+         SELECT
+             'Tech Solutions',
+             'contato@techsolutions.com',
+             '81999990004',
+             '50000-004',
+             400,
+             'Avenida Recife',
+             'Sala 1'
+
+         UNION ALL
+
+         SELECT
+             'Inova Sistemas',
+             'contato@inovasistemas.com',
+             '81999990005',
+             '50000-005',
+             500,
+             'Avenida Boa Viagem',
+             'Sala 2'
+
+         UNION ALL
+
+         SELECT
+             'Dev Nordeste',
+             'contato@devnordeste.com',
+             '81999990006',
+             '50000-006',
+             600,
+             'Rua da Aurora',
+             'Sala 3'
+     ) dados
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Usuario u
+    WHERE u.email = dados.email
+);
+
+-- =============================================
+-- 2. CADASTRO DOS 3 CANDIDATOS
+-- =============================================
 
 INSERT INTO Candidato (
     usuario_id,
@@ -39,21 +122,24 @@ SELECT
     dados.data_nascimento,
     dados.objetivo
 FROM (
-         SELECT 'ana.silva@avanti.com' AS email,
-                CAST('2000-05-15' AS DATE) AS data_nascimento,
-                'Atuar como desenvolvedor Java' AS objetivo
+         SELECT
+             'ana.silva@avanti.com' AS email,
+             CAST('2000-05-15' AS DATE) AS data_nascimento,
+             'Atuar como desenvolvedor Java' AS objetivo
 
          UNION ALL
 
-         SELECT 'bruno.santos@avanti.com',
-                CAST('1998-08-20' AS DATE),
-                'Atuar como analista de sistemas'
+         SELECT
+             'bruno.santos@avanti.com',
+             CAST('1998-08-20' AS DATE),
+             'Atuar como analista de sistemas'
 
          UNION ALL
 
-         SELECT 'carla.oliveira@avanti.com',
-                CAST('2001-03-10' AS DATE),
-                'Atuar como desenvolvedora Full Stack'
+         SELECT
+             'carla.oliveira@avanti.com',
+             CAST('2001-03-10' AS DATE),
+             'Atuar como desenvolvedora Full Stack'
      ) dados
          INNER JOIN Usuario u ON u.email = dados.email
 WHERE NOT EXISTS (
@@ -228,6 +314,7 @@ FROM (
          SELECT
              'ana.silva@avanti.com' AS candidato_email,
              'contato@techsolutions.com' AS empresa_email,
+             'Desenvolvedor Java Junior' AS titulo_vaga,
              'ENVIADA' AS status
 
          UNION ALL
@@ -235,6 +322,7 @@ FROM (
          SELECT
              'bruno.santos@avanti.com',
              'contato@inovasistemas.com',
+             'Analista de Sistemas',
              'EM_ANALISE'
 
          UNION ALL
@@ -242,12 +330,15 @@ FROM (
          SELECT
              'carla.oliveira@avanti.com',
              'contato@devnordeste.com',
+             'Desenvolvedor Full Stack',
              'ENVIADA'
      ) dados
          INNER JOIN Usuario uc ON uc.email = dados.candidato_email
          INNER JOIN Candidato c ON c.usuario_id = uc.id
          INNER JOIN Usuario ue ON ue.email = dados.empresa_email
-         INNER JOIN Vaga v ON v.empresa_usuario_id = ue.id
+         INNER JOIN Vaga v
+                    ON v.empresa_usuario_id = ue.id
+                        AND v.titulo = dados.titulo_vaga
 WHERE NOT EXISTS (
     SELECT 1
     FROM Candidatura ca

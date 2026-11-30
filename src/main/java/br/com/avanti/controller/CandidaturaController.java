@@ -11,21 +11,22 @@ import br.com.avanti.model.Vaga;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/candidaturas")
-public class CandidaturaController {
+public class CandidaturaController extends AbstractCrudController<Candidatura, Integer, CandidaturaResponseDTO> {
 
     private final ICandidaturaService candidaturaService;
     private final ICandidatoService candidatoService;
@@ -59,23 +60,17 @@ public class CandidaturaController {
         candidatura.setVaga(vaga.get());
 
         Candidatura salva = candidaturaService.salvar(candidatura);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(salva));
+        return criado(salva);
     }
 
-    @GetMapping
-    public ResponseEntity<List<CandidaturaResponseDTO>> listarTodas() {
-        List<CandidaturaResponseDTO> candidaturas = candidaturaService.listarTodas().stream()
-                .map(this::toResponse)
-                .toList();
-        return ResponseEntity.ok(candidaturas);
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<CandidaturaResponseDTO> buscarPorId(@PathVariable Integer id) {
-        return candidaturaService.buscarPorId(id)
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<CandidaturaResponseDTO> atualizarStatus(
+            @PathVariable Integer id,
+            @RequestBody Map<String, String> body
+    ) {
+        String status = body.get("status");
+        Candidatura atualizada = candidaturaService.atualizarStatus(id, status);
+        return atualizado(atualizada);
     }
 
     @GetMapping("/candidato/{usuarioId}")
@@ -100,17 +95,23 @@ public class CandidaturaController {
         return ResponseEntity.ok(candidaturas);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluirPorId(@PathVariable Integer id) {
-        Optional<Candidatura> candidatura = candidaturaService.buscarPorId(id);
-        if (candidatura.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        candidaturaService.excluirPorId(id);
-        return ResponseEntity.noContent().build();
+    @Override
+    protected List<Candidatura> listarEntidades() {
+        return candidaturaService.listarTodos();
     }
 
-    private CandidaturaResponseDTO toResponse(Candidatura candidatura) {
+    @Override
+    protected Optional<Candidatura> buscarEntidade(Integer id) {
+        return candidaturaService.buscarPorId(id);
+    }
+
+    @Override
+    protected void excluirEntidade(Integer id) {
+        candidaturaService.excluirPorId(id);
+    }
+
+    @Override
+    protected CandidaturaResponseDTO toResponse(Candidatura candidatura) {
         CandidaturaResponseDTO response = new CandidaturaResponseDTO();
         response.setId(candidatura.getId());
         response.setCandidatoUsuarioId(candidatura.getCandidato().getUsuario().getId());

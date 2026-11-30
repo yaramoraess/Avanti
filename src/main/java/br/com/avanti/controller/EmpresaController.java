@@ -8,10 +8,9 @@ import br.com.avanti.model.Empresa;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,7 +21,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/empresas")
-public class EmpresaController {
+public class EmpresaController extends AbstractCrudController<Empresa, Long, EmpresaResponseDTO> {
 
     private final IEmpresaService empresaService;
     private final IUsuarioService usuarioService;
@@ -36,6 +35,9 @@ public class EmpresaController {
     public ResponseEntity<EmpresaResponseDTO> cadastrar(
             @Valid @RequestBody EmpresaRequestDTO request
     ) {
+        if (request.getUsuarioId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "usuarioId é obrigatório no cadastro.");
+        }
         var usuario = usuarioService.buscarPorId(request.getUsuarioId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Empresa empresa = new Empresa();
@@ -44,36 +46,39 @@ public class EmpresaController {
         empresa.setCnpj(request.getCnpj());
         empresa.setDescricao(request.getDescricao());
         Empresa salva = empresaService.salvar(empresa);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(salva));
+        return criado(salva);
     }
 
-    @GetMapping
-    public ResponseEntity<List<EmpresaResponseDTO>> listarTodas() {
-        List<EmpresaResponseDTO> empresas = empresaService.listarTodos().stream()
-                .map(this::toResponse)
-                .toList();
-        return ResponseEntity.ok(empresas);
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<EmpresaResponseDTO> buscarPorId(@PathVariable Long id) {
-        return empresaService.buscarPorId(id)
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
+    @PutMapping("/{id}")
+    public ResponseEntity<EmpresaResponseDTO> atualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody EmpresaRequestDTO request
+    ) {
+        Empresa empresa = empresaService.buscarPorId(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        empresa.setRazaoSocial(request.getRazaoSocial());
+        empresa.setCnpj(request.getCnpj());
+        empresa.setDescricao(request.getDescricao());
+        return atualizado(empresaService.salvar(empresa));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluirPorId(@PathVariable Long id) {
-        Optional<Empresa> empresa = empresaService.buscarPorId(id);
-        if (empresa.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+    @Override
+    protected List<Empresa> listarEntidades() {
+        return empresaService.listarTodos();
+    }
+
+    @Override
+    protected Optional<Empresa> buscarEntidade(Long id) {
+        return empresaService.buscarPorId(id);
+    }
+
+    @Override
+    protected void excluirEntidade(Long id) {
         empresaService.excluirPorId(id);
-        return ResponseEntity.noContent().build();
     }
 
-    private EmpresaResponseDTO toResponse(Empresa empresa) {
+    @Override
+    protected EmpresaResponseDTO toResponse(Empresa empresa) {
         EmpresaResponseDTO response = new EmpresaResponseDTO();
         response.setUsuarioId(empresa.getUsuario().getId());
         response.setRazaoSocial(empresa.getRazaoSocial());

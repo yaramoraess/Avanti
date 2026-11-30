@@ -6,12 +6,13 @@ import br.com.avanti.model.Curriculo;
 import br.com.avanti.repository.CandidatoRepository;
 import br.com.avanti.repository.CurriculoRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
-public class CurriculoService implements ICurriculoService {
+public class CurriculoService extends AbstractCrudService<Curriculo, Integer> implements ICurriculoService {
 
     private final CurriculoRepository curriculoRepository;
     private final CandidatoRepository candidatoRepository;
@@ -20,10 +21,12 @@ public class CurriculoService implements ICurriculoService {
             CurriculoRepository curriculoRepository,
             CandidatoRepository candidatoRepository
     ) {
+        super(curriculoRepository);
         this.curriculoRepository = curriculoRepository;
         this.candidatoRepository = candidatoRepository;
     }
 
+    @Transactional
     public Curriculo salvar(Curriculo curriculo) {
         if (curriculo.getCaminhoPdf() == null || curriculo.getCaminhoPdf().isBlank()) {
             throw new IllegalArgumentException("O caminho do PDF é obrigatório.");
@@ -47,15 +50,19 @@ public class CurriculoService implements ICurriculoService {
                         "Não existe candidato com o ID associado ao currículo."
                 ));
         curriculo.setCandidato(candidato);
+
+        if (Boolean.TRUE.equals(curriculo.getAtivo())) {
+            List<Curriculo> outrosAtivos = curriculoRepository
+                    .findByCandidatoUsuarioIdAndAtivoTrue(candidatoId).stream()
+                    .filter(outro -> !outro.getId().equals(curriculo.getId()))
+                    .toList();
+            if (!outrosAtivos.isEmpty()) {
+                outrosAtivos.forEach(outro -> outro.setAtivo(false));
+                curriculoRepository.saveAllAndFlush(outrosAtivos);
+            }
+        }
+
         return curriculoRepository.save(curriculo);
-    }
-
-    public List<Curriculo> listarTodos() {
-        return curriculoRepository.findAll();
-    }
-
-    public Optional<Curriculo> buscarPorId(Integer id) {
-        return curriculoRepository.findById(id);
     }
 
     public List<Curriculo> listarPorCandidato(Long usuarioId) {
@@ -66,7 +73,4 @@ public class CurriculoService implements ICurriculoService {
         return curriculoRepository.findByCandidatoUsuarioIdAndAtivoTrue(usuarioId);
     }
 
-    public void excluirPorId(Integer id) {
-        curriculoRepository.deleteById(id);
-    }
 }
