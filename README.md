@@ -1,152 +1,260 @@
-# Avanti
+# Avanti — Sistema de Vagas de Emprego
 
-Plataforma de conexão entre candidatos e empresas, desenvolvida como Projeto Integrador.
+## 1. Sobre o projeto
 
-O sistema permite o gerenciamento de usuários, candidatos, empresas, vagas, currículos e candidaturas.
+O Avanti é um sistema de gerenciamento de vagas de emprego, desenvolvido em Java com Spring Boot e SQL Server.
 
-## Tecnologias utilizadas
+O projeto permite o gerenciamento de:
+- Usuários;
+- Candidatos;
+- Empresas;
+- Vagas;
+- Currículos;
+- Candidaturas.
 
-- Java
-- Spring Boot
-- Maven
-- SQL Server
-- Docker e Docker Compose
-- SQL
+O banco de dados é executado em um container Docker, facilitando a instalação e a utilização do projeto por todas as integrantes da equipe.
 
-## Pré-requisitos
+## 2. Tecnologias utilizadas
 
-Para executar o projeto, é necessário ter:
+- Java 21;
+- Spring Boot;
+- Maven;
+- Spring Data JPA;
+- SQL Server 2022 Developer;
+- Docker;
+- Docker Compose;
+- Postman (opcional, para testar a API);
+- IntelliJ IDEA (opcional, para editar o código).
 
-- [Git](https://git-scm.com/downloads)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+## 3. O que precisa ser instalado?
 
-**Não é necessário instalar o SQL Server diretamente no computador.** O banco de dados será executado em um container Docker.
+Antes de iniciar, instale:
 
-## 1. Clonar o repositório
+| Programa | Obrigatório? | Finalidade |
+|---|---|---|
+| Git | Sim | Clonar o repositório |
+| Docker Desktop | Sim | Executar a aplicação e o banco |
+| IntelliJ IDEA | Opcional | Editar e visualizar o código |
+| Postman | Opcional | Testar os endpoints da API |
+| SQL Server | Não | Já será executado pelo Docker |
+| SSMS | Não | Não é necessário para iniciar o projeto |
+| Java 21 | Não | O Docker utiliza Java 21 na construção da aplicação |
 
-Abra o terminal e execute:
+**Importante:** o Docker Desktop já inclui o Docker Compose. No Windows, mantenha o WSL 2 habilitado e utilize o Docker Desktop com o mecanismo baseado em WSL 2.
 
-```bash
+## 4. Como baixar o projeto
+
+Abra o PowerShell e execute:
+
+```powershell
 git clone https://github.com/yaramoraess/Avanti.git
 ```
 
-Entre na pasta do projeto:
+Entre na pasta:
 
-```bash
+```powershell
 cd Avanti
 ```
 
-## 2. Configurar as variáveis de ambiente
+## 5. Configuração do arquivo .env
 
-Na raiz do projeto, crie um arquivo chamado `.env`.
+Na pasta principal do projeto, crie um arquivo chamado `.env`.
 
-Esse arquivo armazena as senhas utilizadas pelo SQL Server e pela aplicação.
+Esse arquivo guarda as senhas utilizadas pelo Docker e pelo banco de dados.
 
-Adicione o seguinte conteúdo:
+Adicione:
 
 ```env
-SA_PASSWORD=COLOQUE_SUA_SENHA_FORTE_AQUI
-AVANTI_DB_PASSWORD=COLOQUE_OUTRA_SENHA_FORTE_AQUI
+SA_PASSWORD=COLOQUE_UMA_SENHA_FORTE
+AVANTI_DB_PASSWORD=COLOQUE_OUTRA_SENHA_FORTE
 ```
 
-Substitua os valores de exemplo por senhas fortes.
+Substitua os valores por senhas próprias.
 
-**Importante:** cada integrante deve criar seu próprio `.env`. Esse arquivo não deve ser enviado ao GitHub.
+A senha do SQL Server (`SA_PASSWORD`) deve atender à política de complexidade do SQL Server.
 
-## 3. Iniciar o Docker
+**Atenção:**
+- Não compartilhe suas senhas.
+- Não envie o arquivo `.env` para o GitHub.
+- O projeto utiliza variáveis de ambiente para evitar deixar senhas diretamente no código.
 
-Abra o Docker Desktop e aguarde até que esteja funcionando.
+## 6. Como iniciar o Avanti
+
+Primeiro, abra o Docker Desktop e aguarde ele iniciar completamente.
 
 No terminal, dentro da pasta do projeto, execute:
 
-```bash
-docker compose up --build
+```powershell
+docker compose up -d --build
 ```
 
-Esse comando constrói e inicia os serviços necessários para o funcionamento do Avanti:
+Esse comando realiza automaticamente:
 
-- **sqlserver:** container responsável pelo banco de dados SQL Server.
-- **banco-init:** responsável pela inicialização e configuração inicial do banco.
-- **app:** container responsável pela aplicação Spring Boot.
+1. Cria a imagem da aplicação;
+2. Inicia o container do SQL Server;
+3. Aguarda o banco ficar disponível;
+4. Executa o script de criação do banco Avanti;
+5. Cria as tabelas, relacionamentos, restrições e trigger;
+6. Insere os dados iniciais;
+7. Cria ou confere o usuário `avanti_app`;
+8. Inicia a aplicação Spring Boot.
 
-A primeira inicialização pode demorar um pouco, pois as imagens precisam ser baixadas e construídas.
+**Não é necessário instalar ou criar manualmente o banco de dados.**
 
-## 4. Verificar os containers
+Na primeira execução, o Docker precisará baixar as imagens necessárias. Isso pode demorar um pouco, dependendo da internet.
 
-Para verificar os serviços, abra outro terminal na pasta do projeto e execute:
+## 7. Como verificar se está funcionando
 
-```bash
+Para conferir os containers:
+
+```powershell
 docker compose ps
 ```
 
-Para visualizar os logs:
+Para verificar os registros da inicialização do banco:
 
-```bash
-docker compose logs
+```powershell
+docker compose logs banco-init
 ```
 
-## 5. Acessar a aplicação
+Para acompanhar os registros da aplicação:
 
-Com os serviços funcionando, a API estará disponível em:
+```powershell
+docker compose logs -f app
+```
 
-```text
+O container `banco-init` pode aparecer como `Exited` após terminar. Isso é normal, pois ele executa a inicialização uma única vez e encerra.
+
+## 8. Como acessar a aplicação
+
+Com os containers funcionando, a aplicação estará disponível em:
+
+**API:**
+
 http://localhost:8080
-```
 
-Exemplo de endpoint para consultar usuários:
+Alguns endpoints disponíveis:
+
+| Recurso | Endereço |
+|---|---|
+| Usuários | http://localhost:8080/api/usuarios |
+| Candidatos | http://localhost:8080/api/candidatos |
+| Empresas | http://localhost:8080/api/empresas |
+| Vagas | http://localhost:8080/api/vagas |
+| Currículos | http://localhost:8080/api/curriculos |
+| Candidaturas | http://localhost:8080/api/candidaturas |
+
+As rotas são endpoints de uma API REST. Elas retornam dados em formato JSON, não páginas com formulários visuais.
+
+## 9. Como inserir e testar dados pelo Postman
+
+O Postman pode ser utilizado para cadastrar, consultar, atualizar e excluir informações.
+
+Exemplo de cadastro de usuário:
+
+1. Abra o Postman.
+2. Crie uma nova requisição.
+3. Selecione o método `POST`.
+4. Utilize o endereço:
 
 ```text
 http://localhost:8080/api/usuarios
 ```
 
-As requisições podem ser realizadas utilizando ferramentas como Postman, Insomnia ou arquivos `.http` do projeto.
+5. Acesse a aba `Body`.
+6. Selecione `raw` e depois `JSON`.
+7. Insira:
 
-## 6. Banco de dados
-
-O SQL Server é executado dentro do Docker, utilizando a porta `1433`.
-
-O banco de dados utilizado pelo projeto é chamado:
-
-```text
-Avanti
+```json
+{
+  "nome": "João Silva",
+  "email": "joao@email.com",
+  "senha": "123456",
+  "telefone": "81999999999",
+  "cep": "50000-000",
+  "numero": 100,
+  "logradouro": "Rua das Flores",
+  "complemento": "Apto 2"
+}
 ```
 
-Os scripts SQL estão organizados na pasta:
+8. Clique em `Send`.
+
+A API deverá retornar o resultado do cadastro.
+
+**Observação:** outros recursos possuem campos obrigatórios e dependências. Por exemplo, um candidato precisa estar vinculado a um usuário existente.
+
+### Métodos HTTP
+
+| Método | Operação |
+|---|---|
+| GET | Consultar registros |
+| POST | Inserir registros |
+| PUT | Atualizar registros |
+| PATCH | Atualizar parcialmente |
+| DELETE | Excluir registros |
+
+## 10. Dados iniciais do banco
+
+O projeto possui um arquivo chamado:
 
 ```text
-database/
+database/dados_iniciais.sql
 ```
 
-Essa pasta contém scripts de criação do banco, dados iniciais, procedures, funções, triggers e consultas.
+Ele é executado automaticamente pelo serviço de inicialização do Docker.
 
-O script principal de criação é executado durante a inicialização do ambiente quando o banco ainda não existe. Os demais scripts devem ser executados conforme a necessidade e suas dependências.
+Atualmente, o conjunto de dados de demonstração inclui:
 
-## 7. Encerrar a execução
+| Tabela | Registros iniciais |
+|---|---:|
+| Usuario | 6 |
+| Candidato | 3 |
+| Empresa | 3 |
+| Vaga | 3 |
+| Curriculo | 3 |
+| Candidatura | 3 |
+| Historico_Curriculo | 3 |
+
+O script utiliza verificações para evitar inserir novamente os mesmos registros quando o banco já existe.
+
+## 11. Como encerrar o projeto
 
 Para parar os containers, execute:
 
-```bash
+```powershell
 docker compose down
 ```
 
-Esse comando encerra os serviços, mas mantém os dados armazenados no volume do banco de dados.
+Esse comando encerra os containers, mas preserva o volume do banco de dados.
 
-**Atenção:** não utilize `docker compose down -v` se quiser preservar os dados do banco.
+Para iniciar novamente:
 
-## 8. Estrutura do projeto
+```powershell
+docker compose up -d
+```
+
+Não utilize `docker compose down -v` sem necessidade: esse comando remove também o volume do banco e pode apagar todos os dados armazenados.
+
+## 12. Estrutura dos arquivos importantes
 
 ```text
 Avanti/
 │
-├── database/              # Scripts SQL do banco de dados
+├── database/
+│   ├── Criacao_Banco_Avanti_Com_Trigger.sql
+│   ├── dados_iniciais.sql
+│   ├── Procedure_Curriculo.sql
+│   └── outros scripts SQL
 │
 ├── docker/
-│   └── init/              # Inicialização do banco
+│   └── init/
+│       └── init.sh
 │
 ├── src/
 │   └── main/
-│       ├── java/          # Código-fonte Java
-│       └── resources/     # Configurações da aplicação
+│       ├── java/
+│       └── resources/
 │
 ├── .dockerignore
 ├── .gitignore
@@ -156,23 +264,51 @@ Avanti/
 └── README.md
 ```
 
-## 9. Problemas comuns
+## 13. Problemas comuns
 
-**Docker não inicia:**
-- Verifique se o Docker Desktop está aberto e funcionando.
+**Docker não inicia**
 
-**Erro ao iniciar o banco:**
-- Confira se as senhas do arquivo `.env` atendem aos requisitos do SQL Server.
-- Verifique se a porta `1433` não está sendo utilizada por outro serviço.
+Verifique se o Docker Desktop está aberto e funcionando.
 
-**Erro ao acessar a API:**
-- Verifique se os containers estão em execução com `docker compose ps`.
-- Consulte os logs com `docker compose logs app`.
+**A aplicação não abre no navegador**
+
+Confira se os containers estão ativos:
+
+```powershell
+docker compose ps
+```
+
+**Erro de conexão com o banco**
+
+Confira se o SQL Server está saudável:
+
+```powershell
+docker compose logs sqlserver
+```
+
+**Erro na inicialização do banco**
+
+Confira:
+
+```powershell
+docker compose logs banco-init
+```
+
+**A porta 8080 ou 1433 já está sendo utilizada**
+
+Verifique se outro programa ou serviço está utilizando essas portas.
+
+## 14. Observações importantes
+
+- Todas as integrantes devem clonar o mesmo repositório.
+- Cada integrante deve criar seu próprio arquivo `.env`.
+- Não é necessário instalar o SQL Server diretamente no computador.
+- O banco é compartilhado entre os serviços dentro da estrutura Docker de cada computador, mas os dados de cada integrante são locais à sua instalação.
+- Os dados inseridos por uma integrante não aparecem automaticamente no computador das outras.
+- O volume do Docker preserva os dados mesmo depois de encerrar os containers.
 
 ---
 
-## Observação
+**Avanti — Projeto Integrador**
 
-O projeto utiliza Docker para padronizar o ambiente de desenvolvimento, facilitando a execução da aplicação e do banco de dados por todos os integrantes da equipe.
-
-Assim, cada integrante pode clonar o repositório, configurar suas próprias variáveis de ambiente e executar o sistema sem precisar instalar o SQL Server diretamente na máquina.
+Desenvolvido em equipe para o gerenciamento de oportunidades de emprego.
