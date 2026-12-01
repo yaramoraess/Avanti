@@ -1,5 +1,8 @@
+###############################################################################
+# 1. USUÁRIOS (/api/usuarios)
+###############################################################################
 
-### Teste 1 - Cadastro de usuário
+### Cadastro de usuário
 POST http://localhost:8080/api/usuarios
 Content-Type: application/json
 
@@ -13,6 +16,12 @@ Content-Type: application/json
   "logradouro": "Rua de Teste",
   "complemento": "Casa"
 }
+
+### Listar todos os usuários
+GET http://localhost:8080/api/usuarios
+
+### Buscar usuário por ID
+GET http://localhost:8080/api/usuarios/1
 
 ### Atualização completa de usuário (senha não é alterada)
 PUT http://localhost:8080/api/usuarios/1
@@ -28,6 +37,31 @@ Content-Type: application/json
   "complemento": "Apto 2"
 }
 
+### Excluir usuário por ID
+DELETE http://localhost:8080/api/usuarios/1
+
+
+###############################################################################
+# 2. EMPRESAS (/api/empresas)
+###############################################################################
+
+### Cadastro de empresa (vinculada a um usuário existente)
+POST http://localhost:8080/api/empresas
+Content-Type: application/json
+
+{
+  "usuarioId": 1,
+  "razaoSocial": "Avanti Tech Ltda",
+  "cnpj": "12345678000199",
+  "descricao": "Empresa de tecnologia e desenvolvimento de software"
+}
+
+### Listar todas as empresas
+GET http://localhost:8080/api/empresas
+
+### Buscar empresa por ID
+GET http://localhost:8080/api/empresas/1
+
 ### Atualização completa de empresa (usuarioId não é alterado)
 PUT http://localhost:8080/api/empresas/1
 Content-Type: application/json
@@ -38,14 +72,67 @@ Content-Type: application/json
   "descricao": "Descrição atualizada"
 }
 
+### Excluir empresa por ID
+DELETE http://localhost:8080/api/empresas/1
+
+
+###############################################################################
+# 3. CANDIDATOS (/api/candidatos)
+###############################################################################
+
+### Cadastro de candidato (vinculado a um usuário existente)
+POST http://localhost:8080/api/candidatos
+Content-Type: application/json
+
+{
+  "usuarioId": 2,
+  "dataNascimento": "1995-05-20",
+  "objetivoProfissional": "Atuar como desenvolvedor Java Back-end"
+}
+
+### Listar todos os candidatos
+GET http://localhost:8080/api/candidatos
+
+### Buscar candidato por ID
+GET http://localhost:8080/api/candidatos/2
+
 ### Atualização completa de candidato (usuarioId não é alterado)
-PUT http://localhost:8080/api/candidatos/1
+PUT http://localhost:8080/api/candidatos/2
 Content-Type: application/json
 
 {
   "dataNascimento": "1995-05-20",
   "objetivoProfissional": "Atuar como desenvolvedor"
 }
+
+### Excluir candidato por ID
+DELETE http://localhost:8080/api/candidatos/2
+
+
+###############################################################################
+# 4. VAGAS (/api/vagas)
+###############################################################################
+
+### Cadastro de vaga
+POST http://localhost:8080/api/vagas
+Content-Type: application/json
+
+{
+  "titulo": "Desenvolvedor Java Junior",
+  "descricao": "Desenvolvimento de aplicacoes utilizando Java e Spring Boot.",
+  "areaAtuacao": "Tecnologia",
+  "localizacao": "Recife - PE",
+  "tipoContrato": "CLT",
+  "salario": 3500.00,
+  "status": "ATIVA",
+  "empresaUsuarioId": 1
+}
+
+### Listar todas as vagas
+GET http://localhost:8080/api/vagas
+
+### Buscar vaga por ID
+GET http://localhost:8080/api/vagas/1
 
 ### Atualização completa de vaga (status e empresa não são alterados)
 PUT http://localhost:8080/api/vagas/1
@@ -60,6 +147,39 @@ Content-Type: application/json
   "salario": 6500.00
 }
 
+### Inativar vaga e reprovar candidaturas em aberto
+PATCH http://localhost:8080/api/vagas/1/status
+Content-Type: application/json
+
+{
+  "status": "INATIVA"
+}
+
+### Excluir vaga por ID
+DELETE http://localhost:8080/api/vagas/1
+
+
+###############################################################################
+# 5. CURRÍCULOS (/api/curriculos)
+###############################################################################
+
+### Cadastro de currículo para um candidato
+POST http://localhost:8080/api/curriculos
+Content-Type: application/json
+
+{
+  "candidatoUsuarioId": 2,
+  "caminhoPdf": "https://exemplo.com/curriculo-inicial.pdf",
+  "resumoProfissional": "Desenvolvedor Java com experiência em Spring Boot e SQL Server",
+  "ativo": true
+}
+
+### Listar todos os currículos
+GET http://localhost:8080/api/curriculos
+
+### Buscar currículo por ID
+GET http://localhost:8080/api/curriculos/1
+
 ### Atualização completa de currículo (candidato não é alterado)
 PUT http://localhost:8080/api/curriculos/1
 Content-Type: application/json
@@ -70,6 +190,39 @@ Content-Type: application/json
   "ativo": true
 }
 
+### Excluir currículo por ID
+DELETE http://localhost:8080/api/curriculos/1
+
+
+###############################################################################
+# 6. CANDIDATURAS (/api/candidaturas)
+###############################################################################
+
+### Realizar candidatura em uma vaga
+POST http://localhost:8080/api/candidaturas
+Content-Type: application/json
+
+{
+  "vagaId": 1,
+  "candidatoUsuarioId": 2
+}
+
+### Listar todas as candidaturas
+GET http://localhost:8080/api/candidaturas
+
+### Buscar candidatura por ID
+GET http://localhost:8080/api/candidaturas/1
+
+### Atualização completa de candidatura
+PUT http://localhost:8080/api/candidaturas/1
+Content-Type: application/json
+
+{
+  "vagaId": 1,
+  "candidatoUsuarioId": 2,
+  "status": "ENVIADA"
+}
+
 ### Alteração do status de uma candidatura
 PATCH http://localhost:8080/api/candidaturas/1/status
 Content-Type: application/json
@@ -78,10 +231,5 @@ Content-Type: application/json
   "status": "EM_ANALISE"
 }
 
-### Inativar vaga e reprovar candidaturas em aberto
-PATCH http://localhost:8080/api/vagas/1/status
-Content-Type: application/json
-
-{
-  "status": "INATIVA"
-}
+### Excluir candidatura por ID
+DELETE http://localhost:8080/api/candidaturas/1
